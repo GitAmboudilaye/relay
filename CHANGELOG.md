@@ -11,6 +11,38 @@ Chaque bump de `VERSION` doit ajouter une entrée ici (étape de clôture — `R
 
 ## [Non publié]
 
+## [1.27.0] — 2027-01-01
+
+Version d'allègement : moins de rituel, des alertes justes.
+
+### Changed
+- **Taille de `NEXT_SESSION.md` mesurée aussi en Ko.** La limite en lignes se contournait avec des lignes géantes (vu : 200 lignes,
+  107 Ko, score 93). Au-delà de 200 lignes ou 40 Ko : avertissement et plus de « Sain ». **Ce n'est plus une erreur** : un document
+  trop long ne refuse plus un commit de code. Secrets, motifs interdits, ancrage et escalade bloquent comme avant.
+- **Protocole allégé** : §0 « un fait, un seul endroit » ; §1 quatre étiquettes au lieu de six (anciennes acceptées) ; §2 garde le but de la
+  règle des 70 %, réserver la clôture, et en simplifie le calcul ; §6 clôture sans recopie. Modèle de `NEXT_SESSION.md` raccourci.
+- Les avertissements de clôture ne sortent que si du travail a eu lieu dans la journée.
+
+### Added
+- **« Reprise périmée »** : avertissement au-delà de 30 commits sans mise à jour de `NEXT_SESSION.md` (`RELAY_STALE_COMMITS`).
+- **§6c Audit d'alignement**, et son rappel dans `relay-brief.sh` quand il est dû (`RELAY_AUDIT_EVERY`).
+- **`relay-decisions.sh`** : une ligne `État :` par décision, et la liste de celles qui manquent dans une version donnée. Facultatif : sans
+  ligne `État :`, rien ne change.
+- **`tests/essais.sh`** : un cas fautif et un cas bon pour chaque contrôle touché, joué par la CI.
+
+- **Vision 2** (`docs/VISION.md`) : « vos décisions survivent aux séances, aux modèles et aux versions ». Nouveaux rôles en pause.
+- `docs/REGLES_A_PLUSIEURS.md` : neuf règles pour plusieurs sessions d'IA, à l'essai, hors protocole.
+
+### Fixed
+- Un finding P0/P1 titré `✅ CORRIGÉ`, `✅ FERMÉ` ou `✅ CLOS` n'est plus compté ouvert ; un titre `🟡` le reste toujours.
+- **Alerte « secret en clair »** : ne voyait que `api_key = "…"`. Voit aussi `apiKey`, `ApiKey`, `Password` et l'écriture JSON. Elle avertit,
+  comme avant. Un `rules.conf` existant n'est jamais réécrit : recopier les deux lignes du modèle.
+- Le nombre de P0/P1 ouverts s'affiche aussi quand le score est sous 80.
+- `relay-update.sh` ne change plus les droits des scripts propres au projet.
+- Le crochet pre-commit ne pose plus une question impossible sans clavier : il refuse et dit pourquoi.
+  **Projets neufs seulement** : un crochet existant n'est jamais réécrit, `relay-update.sh` le signale et montre la ligne à ajouter.
+- Le marqueur de surface « secrets » ignore `CancellationToken` (projets neufs ; un `rules.conf` existant n'est jamais réécrit).
+
 ## [1.26.1] — 2026-07-17
 
 ### Fixed
@@ -78,7 +110,7 @@ Chaque bump de `VERSION` doit ajouter une entrée ici (étape de clôture — `R
     ~4 s (vs gel) ; non-régression deny réel / contenu propre / JSON cassé / outil non-écriture (~100 ms).
   - **Wrapper recommandé (défense en profondeur)** : envelopper l'adaptateur d'un second timeout (interne+2 s)
     avec repli `{"cancel": false}` sur dépassement/échec/sortie vide — couvre tout blocage hors adaptateur
-    (git, python, FS). Appliqué au consommateur câblé (DeepManagment).
+    (git, python, FS). Appliqué au consommateur câblé (projet B).
 
 ## [1.25.0] — 2026-06-25
 
@@ -346,7 +378,7 @@ Chaque bump de `VERSION` doit ajouter une entrée ici (étape de clôture — `R
     si ≥1 hit ERROR (pour un gate, jamais imposé par le noyau).
   - **0 dépendance harnais.** shellcheck CLEAN. Smoke jetable 25/26 (sandbox isolée `git -C` + sous-shell ;
     le hit restant = faute d'accent du test, pas du script — assertion JSON `total=5` passée). Preuve
-    réelle : Controller AgriConnect → `security_surface authZ` (ancrage sécu AVANT édition).
+    réelle : Controller projet A → `security_surface authZ` (ancrage sécu AVANT édition).
 - **CI** : assert `relay-context.sh` propagé + informatif pur (exit 0, `--json`), miroir de RELAY-1.
 
 ## [1.16.0] — 2026-06-23
@@ -365,7 +397,7 @@ Chaque bump de `VERSION` doit ajouter une entrée ici (étape de clôture — `R
   - **`--replace=<new>`** : *preview d'impact de renommage* — heuristique séparant les occurrences
     **EMBARQUÉES** dans un identifiant/chemin (namespace, fichier, URL → risquées en remplacement
     aveugle) des **STANDALONE** (prose → probablement sûres). Pré-calcule l'intelligence qu'un
-    `sed/perl` global confond (cas réels : `AgriConnect.Web`/`.apk` vs prose, cascade DS).
+    `sed/perl` global confond (cas réels : `ProjetA.Web`/`.apk` vs prose, cascade DS).
   - **Informatif pur** (exit 0), token-négatif (un résumé en amont vs N greps + lecture de dumps).
   - Propagé par le glob `engine/scripts/*.sh` ; assert CI ajouté ; smoke jetable **10/10 PASS**
     (total/files, surfaces, top, `--replace` embedded/standalone, `--json`, 0-occurrence, `--fixed`
@@ -630,7 +662,7 @@ Chaque bump de `VERSION` doit ajouter une entrée ici (étape de clôture — `R
 
 ### Changed
 - **Externalisation des règles du Regression Shield** : les motifs interdits, jusque-là codés
-  en dur et spécifiques à AgriConnect, quittent le moteur. Chaque projet déclare désormais ses
+  en dur et spécifiques à projet A, quittent le moteur. Chaque projet déclare désormais ses
   propres motifs dans `docs/.relay/rules.conf` (instance, committé).
 
 ### Added

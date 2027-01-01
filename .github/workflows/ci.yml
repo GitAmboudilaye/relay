@@ -17,7 +17,7 @@ jobs:
       # 1. ShellCheck — les ERREURS bloquent (warnings/style tolérés pour l'instant).
       #    Couvre le noyau (scripts), le bootstrap (bin) ET les adaptateurs harnais (engine/adapters).
       - name: ShellCheck (severity=error)
-        run: shellcheck --severity=error engine/scripts/*.sh bin/*.sh engine/adapters/*/*.sh
+        run: shellcheck --severity=error engine/scripts/*.sh bin/*.sh engine/adapters/*/*.sh tests/*.sh
 
       # 2. Pureté du moteur — aucune identité de projet en dur (principe anti-drift).
       - name: Engine purity (no project identity hardcoded)
@@ -27,6 +27,10 @@ jobs:
             exit 1
           fi
           echo "✅ moteur project-agnostic"
+
+      # Un cas fautif et un cas bon par contrôle : un contrôle éteint se voit ici.
+      - name: Essais des contrôles
+        run: tests/essais.sh
 
       # 3. Smoke test — bootstrap un projet jetable puis valide qu'il tourne.
       - name: Smoke test (relay-init bootstrap + relay-check)

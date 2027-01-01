@@ -4,10 +4,10 @@
 > **sans mémoire partagée** — de travailler sur un même projet brownfield comme une équipe stable :
 > reprendre l'état réel, ne rien casser, ne pas réinventer, laisser le projet repartable en < 10 min.
 
-État : **v1.25.1** · **5 rôles mécanisés** (couche **passive**, garde-fous au commit — cybersécurité · chef
+État : **v1.27.0** · **5 rôles mécanisés** (couche **passive**, garde-fous au commit — cybersécurité · chef
 de projet · architecte connaissance · auditeur qualité · scrum master) **+ une couche ACTIVE temps-réel**
 (3 adaptateurs qui injectent le contexte *avant* l'écriture — voir [La couche active](#la-couche-active-temps-réel-shift-left)) ·
-éprouvé en continu sur **2 projets** du même auteur (AgriConnect, où RELAY est né, et Tempow/DeepManagment)
+éprouvé en continu sur **2 projets** du même auteur (projet A, où RELAY est né, et projet B)
 \+ **agnosticité de stack prouvée par exécution** (sandbox Python) · moteur portable, **pur** (zéro donnée
 projet en dur) et **auto-distribué** (Update Advisor avec consentement).
 **Lucidité** : les rôles passifs tournent désormais **en projet réel** (3 adaptateurs câblés, firing live
@@ -205,7 +205,7 @@ relay/
   reste hors core — voir backlog T1, volontairement non livré car spécifique à Claude Code, donc en tension
   avec l'agnosticité revendiquée.)*
 - 🟠 **Les rôles tournent maintenant en projet réel, mais N reste = l'auteur.** Le bootstrap a eu lieu :
-  AgriConnect + DeepManagment sont à **v1.22.1** (canonique **v1.23.0**), le hook actif a **firé en session sur de vrais Edit** (deny
+  projet A + projet B sont à **v1.22.1** (canonique **v1.23.0**), le hook actif a **firé en session sur de vrais Edit** (deny
   live), et le ledger runtime a même révélé 2 faux positifs corrigés au noyau. Ce qui manque encore : un
   **développeur tiers** (pas l'auteur) qui tient 5 sessions conformes sans coaching, et l'avant/après de la
   couche **active** sous un LLM non-Claude (détail → [`docs/RELAY-CAPABILITIES.md`](docs/RELAY-CAPABILITIES.md)).

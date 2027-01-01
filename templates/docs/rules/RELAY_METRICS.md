@@ -21,7 +21,7 @@
 | Composant | Max | Mesure |
 |---|---|---|
 | Sections obligatoires | 35 | Plan / Ce qui reste / Retour / Règles absolues présentes |
-| Taille | 15 | ≤ 130 lignes = 15 · 130-150 = 12 · 150-200 = 8 · > 200 = 0 + erreur |
+| Taille | 15 | la plus mauvaise des deux : lignes (130 / 150 / 200) et poids (16 / 24 / 40 Ko) = 15 / 12 / 8 ; au-delà = 0, avertissement « trop lourde », jamais un blocage |
 | Ratio confiance MRS | 35 | `verified / (verified+assumed+stale)` × 35, pénalité −5/tâche `[stale?]`. `verified` = somme de `[verified]` (legacy=run) + `[verified-build]` + `[verified-run]` |
 | Commits des tâches done | 15 | chaque `~~TASK[]~~` done référence un hash de commit valide |
 
@@ -38,8 +38,10 @@ relais » + §8 « sécurité d'abord »). **On ne fusionne pas les deux notions
 et l'état sécurité restent distincts ; seul l'affichage du label est conditionné.
 
 - **Définition « P0/P1 ouvert » (déterministe)** : toute entrée `### KI-xxx` sous une section
-  `## … P0` ou `## … P1` de `KNOWN_ISSUES.md` dont le titre **ne contient pas** `✅ RÉSOLU`.
+  `## … P0` ou `## … P1` de `KNOWN_ISSUES.md` dont le titre **ne contient pas** `✅ RÉSOLU` (ou `CORRIGÉ`, `FERMÉ`, `CLOS`).
   Les entrées `🟡` (partielles) comptent comme **ouvertes**.
+- **Même règle pour la reprise** (v1.27.0) : pas de « Sain » si elle est trop lourde, ou périmée (plus de 30 commits sans mise à jour,
+  `RELAY_STALE_COMMITS`).
 - **Cas limites** : `KNOWN_ISSUES.md` absent ou 0 finding ouvert → label inchangé (pas de crash) ;
   détection tolérante au format des titres (n'extrait que les sections P0/P1, ignore P2/✅).
 - **Portée** : gating appliqué dans `relay-check.sh` ; `relay-brief.sh` hérite du label gaté car

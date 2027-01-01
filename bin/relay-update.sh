@@ -227,7 +227,8 @@ copy_engine_file() {
 for f in "$ENGINE_SCRIPTS"/*.sh; do
   copy_engine_file "$f" "docs/scripts/$(basename "$f")"
 done
-chmod +x docs/scripts/*.sh 2>/dev/null || true
+# Seulement les scripts du moteur : ceux du projet gardent leurs droits.
+for f in "$ENGINE_SCRIPTS"/*.sh; do chmod +x "docs/scripts/$(basename "$f")" 2>/dev/null || true; done
 
 # Adaptateurs harnais (RELAY-3+) — engine/adapters/<harnais>/* → docs/adapters/<harnais>/*
 # Le SCRIPT d'adaptateur est inerte tant que le projet ne le câble pas (settings.json) → propagation
@@ -334,7 +335,7 @@ AKIA[0-9A-Z]{16}                        | msg=clé d'accès AWS en clair — ré
 
 [security_warn]
 \b(MD5|md5|Md5|SHA1|sha1|Sha1)\b                         | msg=hash faible — SHA-256+/bcrypt/argon2 pour un secret | exclude=(checksum|etag|cache.?key|content.?hash)
-(api[_-]?key|secret|token|passwd)\s*[:=]\s*["'][^"']{8,}["']   | msg=secret potentiel en clair — variable d'env ? | exclude=(getenv|process\.env|Environment\.|example|placeholder|xxxx|changeme|your[_-])
+([Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Pp]assw(or)?d|PASSW(OR)?D)["']?\s*[:=]\s*["'][^"']{8,}["']   | msg=secret potentiel en clair — variable d'env ? | exclude=(getenv|process\.env|Environment\.|example|placeholder|xxxx|changeme|your[_-])
 [?&](id|user_?id|account_?id)=                           | msg=identifiant en query string — vérifier l'autorisation (risque IDOR)
 SECCONF
   SEEDED_SEC=1
@@ -372,7 +373,8 @@ if [ -f "$RULES_CONF" ] && ! grep -qE '^\[security_surface\]' "$RULES_CONF" 2>/d
 [security_surface]
 [Aa]uthenticat|[Ll]ogin\b|[Ss]ign[_-]?in\b              | msg=authN (authentification)
 [Aa]uthoriz|[Rr]ole[s]?\b|[Pp]ermission                 | msg=authZ (autorisation / IDOR)
-[Pp]assword|[Ss]ecret|[Tt]oken|[Aa]pi[_-]?key           | msg=secrets / identité
+# Le motif « …Token » laisse passer CancellationToken. Il se tait aussi pour RelationToken ou TranslationToken : acceptable, simple avertissement.
+[Pp]assword|[Ss]ecret|(^|[^n]|[^o]n|[^i]on|[^t]ion|[^a]tion|[^l]ation)[Tt]oken|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]           | msg=secrets / identité
 [Cc]rypt|[Cc]ipher|\b[Jj]wt\b|\b[Hh]ash\b               | msg=crypto
 # Per-stack (décommenter) :
 # \b(SELECT|INSERT|UPDATE|DELETE)\b                      | msg=accès données (injection / IDOR)
@@ -491,6 +493,17 @@ fi
 if [ "$SEEDED_REGRESSION" -eq 1 ]; then
   echo "[RELAY-UPDATE] 🌱 Migration v1.14.0 : section [regression_warn] ajoutée à $RULES_CONF (Regression Shield auto-alimenté — Auditeur qualité, §12)"
   echo "[RELAY-UPDATE]    (patterns appris scannés en WARNING par §7b → un bug corrigé y dépose son pattern ; enrichi au fil des corrections)."
+fi
+# v1.27.0 : fichiers de l'instance jamais réécrits, mais on dit ce qui y est resté ancien.
+HOOK=$(git rev-parse --git-path hooks/pre-commit 2>/dev/null || true)
+if [ -n "$HOOK" ] && [ -f "$HOOK" ] && grep -qE 'read .*</dev/tty' "$HOOK" && ! grep -qF 'true </dev/tty' "$HOOK"; then
+  echo "[RELAY-UPDATE] ⚠️  ancien crochet : $HOOK pose une question au clavier ; sans clavier (agent, CI), elle échoue sans dire pourquoi."
+  echo "[RELAY-UPDATE]    Il n'est pas réécrit. À ajouter à la main juste avant la ligne « read … </dev/tty » :"
+  echo "[RELAY-UPDATE]      { true </dev/tty; } 2>/dev/null || { echo \"Commit refusé : corriger les lignes ❌ ci-dessus.\"; exit 1; }"
+fi
+if [ -f "$RULES_CONF" ] && grep -qE '^\(api\[_-\]\?key\|secret\|token\|passwd\)' "$RULES_CONF"; then
+  echo "[RELAY-UPDATE] ⚠️  ancien motif : l'alerte « secret en clair » de $RULES_CONF ne voit que les minuscules (apiKey, Password… passent)."
+  echo "[RELAY-UPDATE]    Il n'est pas réécrit. Recopier la ligne correspondante de templates/docs/.relay/rules.conf du canonique."
 fi
 echo "[RELAY-UPDATE] ℹ️  Aucun autre fichier d'instance touché (NEXT_SESSION.md, docs/context/*, KNOWN_ISSUES.md…)."
 echo "[RELAY-UPDATE] ════════════════════════════════════════"

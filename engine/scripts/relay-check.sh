@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# relay-check.sh v3.8 — Validation structure + contenu + commits + clôture NEXT_SESSION.md
+# relay-check.sh v3.9 — Validation structure + contenu + commits + clôture NEXT_SESSION.md
 # + Security Shield (piloté par rules.conf, sections [security_forbidden] BLOQUANT / [security_warn] — v1.8.0)
 # + Security Surface Trigger (ancrage sécu sélectif — section [security_surface], WARNING signal-only — v1.10.0)
 # + Security Pattern Memory (auto-feed SECURITY_RULES.md : fix sécu KNOWN_ISSUES ✅ RÉSOLU sans pattern appris — v1.11.0)
@@ -194,20 +194,42 @@ fi
 # ── 3. Taille (15 pts) ──────────────────────────────────────────────────────
 $SCORE_ONLY || echo ""
 $SCORE_ONLY || echo "── Taille ──"
-if [ "$LINES" -gt 200 ]; then
-  $SCORE_ONLY || echo "[RELAY] ❌ Taille : $LINES lignes (> 200 — archiver dans SESSIONS_ARCHIVE.md)"
-  ERRORS=$((ERRORS + 1))
-  SCORE_SIZE=0
-elif [ "$LINES" -gt 150 ]; then
-  $SCORE_ONLY || echo "[RELAY] ⚠️  Taille : $LINES lignes (> 150 — envisager relay-split.sh)"
+# v1.27.0 : on pèse le fichier en plus de compter ses lignes. Une limite en lignes seule se contourne en
+# écrivant des lignes géantes (vu : 200 lignes pour 107 Ko). Le score retient la plus mauvaise des deux mesures.
+# La taille n'est plus une ERREUR : un document trop long ne doit pas refuser un commit de code.
+SIZE_KB=$(( ($(wc -c < "$FILE") + 1023) / 1024 ))
+MAX_LINE=$(awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }' "$FILE")
+HANDOFF_HEAVY=false
+size_points() {  # valeur, seuil optimal, seuil vigilance, seuil maximal → points
+  if [ "$1" -le "$2" ]; then echo 15; elif [ "$1" -le "$3" ]; then echo 12; elif [ "$1" -le "$4" ]; then echo 8; else echo 0; fi
+}
+PTS_LINES=$(size_points "$LINES" 130 150 200)
+PTS_KB=$(size_points "$SIZE_KB" 16 24 40)
+SCORE_SIZE=$(( PTS_LINES < PTS_KB ? PTS_LINES : PTS_KB ))
+if [ "$SCORE_SIZE" -eq 0 ]; then
+  HANDOFF_HEAVY=true
+  $SCORE_ONLY || echo "[RELAY] ⚠️  Reprise trop lourde : $LINES lignes, $SIZE_KB Ko, ligne la plus longue $MAX_LINE caractères (maximum 200 lignes et 40 Ko)"
+  $SCORE_ONLY || echo "[RELAY]    → déplacer l'historique dans docs/context/SESSIONS_ARCHIVE.md ; garder l'état, les tâches ouvertes et le plan"
   WARNINGS=$((WARNINGS + 1))
-  SCORE_SIZE=8
-elif [ "$LINES" -gt 130 ]; then
-  $SCORE_ONLY || echo "[RELAY] ℹ️  Taille : $LINES lignes (130-150 — zone de vigilance)"
-  SCORE_SIZE=12
+elif [ "$SCORE_SIZE" -eq 8 ]; then
+  $SCORE_ONLY || echo "[RELAY] ⚠️  Taille : $LINES lignes, $SIZE_KB Ko (viser 130 lignes et 16 Ko)"
+  WARNINGS=$((WARNINGS + 1))
 else
-  $SCORE_ONLY || echo "[RELAY] ✅ Taille : $LINES lignes (≤ 130 — optimal)"
-  SCORE_SIZE=15
+  $SCORE_ONLY || echo "[RELAY] ✅ Taille : $LINES lignes, $SIZE_KB Ko"
+fi
+
+# ── 3a. Fraîcheur — la reprise suit-elle le code ? (v1.27.0, signal-only) ───
+# Une reprise bien formée mais oubliée depuis des dizaines de commits trompe plus qu'elle n'aide.
+STALE_MAX="${RELAY_STALE_COMMITS:-30}"
+case "$STALE_MAX" in ''|*[!0-9]*) STALE_MAX=30 ;; esac
+HANDOFF_AGE=0
+NS_LAST=$(git log -1 --format=%H -- "$FILE" 2>/dev/null || true)
+if [ -n "$NS_LAST" ] && git diff --quiet HEAD -- "$FILE" 2>/dev/null; then
+  HANDOFF_AGE=$(git rev-list --count --no-merges "$NS_LAST..HEAD" 2>/dev/null || echo 0)
+fi
+if [ "$HANDOFF_AGE" -gt "$STALE_MAX" ]; then
+  $SCORE_ONLY || echo "[RELAY] ⚠️  Reprise périmée : $HANDOFF_AGE commits depuis la dernière mise à jour de $FILE (seuil $STALE_MAX) — vérifier avant de planifier dessus (branche de version : lire plutôt celle de la branche de développement)"
+  WARNINGS=$((WARNINGS + 1))
 fi
 
 # ── 3b. Ancrage métier — BLOQUANT si mots-clés métier détectés sans ANCRAGE: ─
@@ -460,20 +482,17 @@ $SCORE_ONLY || echo "── Clôture ──"
 TODAY=$(date +%Y-%m-%d)
 
 SESSIONS_LOG="docs/context/SESSIONS_LOG.md"
-if [ -f "$SESSIONS_LOG" ]; then
-  if grep -qE "^## $TODAY" "$SESSIONS_LOG" 2>/dev/null; then
-    $SCORE_ONLY || echo "[RELAY] ✅ SESSIONS_LOG.md : entrée $TODAY présente"
-  else
-    $SCORE_ONLY || echo "[RELAY] ⚠️  SESSIONS_LOG.md : aucune entrée $TODAY — □7 checklist non complété ?"
-    WARNINGS=$((WARNINGS + 1))
-  fi
-fi
-
-if grep -qE "^## Retour expérience.*$TODAY" "$FILE" 2>/dev/null; then
-  $SCORE_ONLY || echo "[RELAY] ✅ §Retour expérience : session $TODAY documentée"
-else
-  $SCORE_ONLY || echo "[RELAY] ⚠️  §Retour expérience : aucune entrée datée $TODAY — □8 checklist non complété ?"
+# v1.27.0 : la clôture n'est réclamée que si du travail a eu lieu aujourd'hui (fichiers stagés ou commit du jour).
+# Avant, ces deux avertissements sortaient à chaque ouverture de session, donc on ne les lisait plus.
+WORKED_TODAY=$(git diff --cached --name-only 2>/dev/null | head -1 || true)
+[ -n "$WORKED_TODAY" ] || WORKED_TODAY=$(git log --no-merges --since="$TODAY 00:00" --format=%h 2>/dev/null | head -1 || true)
+if grep -qE "^## $TODAY" "$SESSIONS_LOG" 2>/dev/null; then
+  $SCORE_ONLY || echo "[RELAY] ✅ SESSIONS_LOG.md : entrée $TODAY présente"
+elif [ -n "$WORKED_TODAY" ] && [ -f "$SESSIONS_LOG" ]; then
+  $SCORE_ONLY || echo "[RELAY] ⚠️  SESSIONS_LOG.md : aucune entrée $TODAY — à écrire avant de clôturer"
   WARNINGS=$((WARNINGS + 1))
+else
+  $SCORE_ONLY || echo "[RELAY] ℹ️  Rien à clôturer aujourd'hui"
 fi
 
 # ── 7. Regression Shield — patterns interdits déclarés par le PROJET ─────────
@@ -860,7 +879,7 @@ fi
 # (on n'auto-écrit jamais de la sécurité). Token-NEUTRE (1 puce ciblée, soumise à la jauge densité).
 # Sévérité = WARNING signal-only (n'altère JAMAIS l'exit). LUCIDITÉ : gate commit/CI ≠ pentest.
 KI_ADDED=$(git diff --cached -- "docs/rules/KNOWN_ISSUES.md" 2>/dev/null | grep "^+" | grep -vE "^\+\+\+" || true)
-if [ -n "$KI_ADDED" ] && printf '%s\n' "$KI_ADDED" | grep -qE "✅ RÉSOLU" 2>/dev/null; then
+if [ -n "$KI_ADDED" ] && printf '%s\n' "$KI_ADDED" | grep -qE "✅ (RÉSOLU|CORRIGÉ|FERMÉ|CLOS)" 2>/dev/null; then
   $SCORE_ONLY || echo ""
   $SCORE_ONLY || echo "── Pattern Memory (Auditeur qualité — sécu §9c / régression §12) ──"
   parse_security_section "security_surface"
@@ -1020,7 +1039,7 @@ fi
 # d'hygiène (sections/taille/confiance/commits) reste calculé à l'identique (cf.
 # RELAY_METRICS §1, séparation handoff/produit volontaire).
 # « P0/P1 ouvert » = toute entrée `### KI-xxx` sous une section `## … P0` / `## … P1`
-# dont le titre ne contient PAS `✅ RÉSOLU`. Les 🟡 (partiels) comptent OUVERTS.
+# dont le titre ne contient PAS `✅ RÉSOLU` (ou CORRIGÉ / FERMÉ / CLOS — v1.27.0). Les 🟡 (partiels) comptent OUVERTS.
 # Détection tolérante : KNOWN_ISSUES absent / 0 finding → label inchangé (ne crashe pas).
 KNOWN_ISSUES_FILE="docs/rules/KNOWN_ISSUES.md"
 count_open_p0p1() {
@@ -1032,7 +1051,7 @@ count_open_p0p1() {
       next
     }
     active && /^### KI-/ {
-      if ($0 !~ /✅ RÉSOLU/) open++
+      if ($0 ~ /🟡/ || $0 !~ /✅ (RÉSOLU|CORRIGÉ|FERMÉ|CLOS)/) open++
     }
     END { print open+0 }
   ' "$KNOWN_ISSUES_FILE" 2>/dev/null || echo 0
@@ -1092,8 +1111,16 @@ fi
 
 # Gating : tant qu'un P0/P1 est ouvert, le label « Sain » s'éteint et signale
 # le nombre de findings ouverts. Score numérique inchangé.
-if [ "$OPEN_P0P1" -gt 0 ] && [ "$HEALTH" -ge 80 ]; then
-  HEALTH_LABEL="⚠️ $OPEN_P0P1 P0/P1 ouvert(s)"
+# v1.27.0 : le nombre s'affiche aussi sous 80, où il était caché.
+if [ "$OPEN_P0P1" -gt 0 ]; then
+  [ "$HEALTH" -ge 80 ] && HEALTH_LABEL="⚠️"
+  HEALTH_LABEL="$HEALTH_LABEL $OPEN_P0P1 P0/P1 ouvert(s)"
+fi
+# Même règle pour une reprise illisible ou oubliée : pas de « Sain » (v1.27.0). Score et code de sortie inchangés.
+if $HANDOFF_HEAVY || [ "$HANDOFF_AGE" -gt "$STALE_MAX" ]; then
+  [ "$HEALTH_LABEL" = "🟢 Sain" ] && HEALTH_LABEL="⚠️"
+  $HANDOFF_HEAVY && HEALTH_LABEL="$HEALTH_LABEL reprise trop lourde ($SIZE_KB Ko)"
+  [ "$HANDOFF_AGE" -gt "$STALE_MAX" ] && HEALTH_LABEL="$HEALTH_LABEL reprise périmée ($HANDOFF_AGE commits)"
 fi
 
 compute_density
@@ -1114,6 +1141,6 @@ if [ "$ERRORS" -gt 0 ]; then
   echo "[RELAY] ❌ $ERRORS erreur(s), $WARNINGS warning(s) — $PRESENT/4 sections présentes"
   $STRICT && exit 1 || exit 0
 else
-  echo "[RELAY] ✅ NEXT_SESSION.md — structure valide ($LINES lignes, $WARNINGS warning(s))"
+  echo "[RELAY] ✅ NEXT_SESSION.md — structure valide ($LINES lignes, $SIZE_KB Ko, $WARNINGS warning(s))"
   exit 0
 fi

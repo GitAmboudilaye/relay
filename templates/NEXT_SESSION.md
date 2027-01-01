@@ -10,42 +10,11 @@
 > **Ce protocole s'applique à CHAQUE session sans exception.**
 > Source canonique : `docs/rules/RELAY_PROTOCOL.md`
 
-### Étape 0 — MRS (Memory Reconciliation Step)
-
-1. Pour chaque tâche `[assumed]` ou `[stale?]` dans §Ce qui reste ❌ : exécuter le grep/find de vérification
-2. Promouvoir à `[verified]` si trouvé, marquer `[stale? → absent]` si non trouvé
-3. **NE JAMAIS planifier du travail sur une base `[stale?]` non vérifiée**
-4. Lancer `./docs/scripts/stale-detector.sh` pour détecter les tâches vieillissantes
-
-Niveaux de confiance :
-- `[verified-run]` — comportement runtime observé OU test exécuté cette session (le plus fort)
-- `[verified-build]` — confirmé par compile/grep/lecture statique cette session (pas d'exécution)
-- `[verified]` — alias historique de `[verified-run]` (rétro-compat)
-- `[assumed]` — hérité session précédente, non revérifié
-- `[stale?]` — hérité depuis > 2 sessions sans vérification
-- `[external]` — état système externe non vérifiable par grep
-
-### Règle des 70%
-
-1. Lire cette section (max 10 min)
-2. MRS → ajuster les tâches
-3. Estimer S=~30min / M=~1h / L=~2h+ — **viser 2-3 tâches max**
-   Calcul : additionner S(0.5)+M(1)+L(2) des tâches `owner=session status=pending`
-4. Exposer le plan AVANT de coder → **attendre validation explicite**
-5. Coder dans l'ordre strict des priorités
-6. Sauvegarder NEXT_SESSION.md après chaque tâche terminée
-
-### Checklist fin de session — OBLIGATOIRE
-
-```
-□ 1. Build → 0 erreur (si code modifié)
-□ 2. Tests → 0 régression (si tests disponibles)
-□ 3. STATE.md + SESSIONS_LOG.md mis à jour
-□ 4. §Retour expérience + §Suggestion rédigés
-□ 5. NEXT_SESSION.md §fait/reste/plan mis à jour
-□ 6. relay-check.sh → Health Score ≥ 80 avant commit
-□ 7. git commit + push
-```
+- **Ouverture** : `relay-brief.sh`, puis ce fichier. Vérifier dans le code chaque tâche `[assumed]` avant de la retenir.
+- **Plan** : retenir ce qui tiendra avec ses essais et sa clôture (repère : 3 points, S=0,5 M=1 L=2). Exposer, attendre l'accord.
+- **Pendant** : mettre ce fichier à jour après chaque tâche finie ; une séance peut être coupée.
+- **Clôture** : essais, `SESSIONS_LOG.md`, ce fichier, `relay-check.sh` sans ligne ❌, commit, relire `git log -1`.
+- **Taille** : 200 lignes et 40 Ko au plus. L'historique part dans `SESSIONS_ARCHIVE.md`.
 
 ---
 

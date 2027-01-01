@@ -168,7 +168,10 @@ if [ -d ".git" ]; then
 if git diff --cached --name-only | grep -qE '\.(cs|dart|py|ts|tsx|js|go|rs)$'; then
   if ! ./docs/scripts/relay-check.sh --strict 2>/dev/null; then
     echo ""
-    echo "[RELAY] ⚠️  Fichiers code stagés mais NEXT_SESSION.md invalide. Continuer ? (y/N)"
+    echo "[RELAY] ❌ Commit refusé : du code est stagé mais NEXT_SESSION.md est invalide (lignes ❌ ci-dessus)."
+    # Sans clavier (agent, script, CI), pas de question : corriger les lignes ❌, puis relancer le commit.
+    { true </dev/tty; } 2>/dev/null || exit 1
+    echo "[RELAY]    Continuer quand même ? (y/N)"
     read -r answer </dev/tty
     [ "$answer" = "y" ] || exit 1
   fi
