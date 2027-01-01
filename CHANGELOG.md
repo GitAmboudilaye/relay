@@ -30,6 +30,9 @@ Version d'allègement : moins de rituel, des alertes justes.
   ligne `État :`, rien ne change.
 - **`tests/essais.sh`** : un cas fautif et un cas bon pour chaque contrôle touché, joué par la CI.
 
+- **Vision 2** (`docs/VISION.md`) : « vos décisions survivent aux séances, aux modèles et aux versions ». Nouveaux rôles en pause.
+- `docs/REGLES_A_PLUSIEURS.md` : neuf règles pour plusieurs sessions d'IA, à l'essai, hors protocole.
+
 ### Fixed
 - Un finding P0/P1 titré `✅ CORRIGÉ`, `✅ FERMÉ` ou `✅ CLOS` n'est plus compté ouvert ; un titre `🟡` le reste toujours.
 - **Alerte « secret en clair »** : ne voyait que `api_key = "…"`. Voit aussi `apiKey`, `ApiKey`, `Password` et l'écriture JSON. Elle avertit,
