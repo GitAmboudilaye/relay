@@ -201,5 +201,4 @@ implémentés** :
 - **Distribution** : moteur complet **mais pas vivant** chez les consommateurs (v1.4.0).
 - **Action déterminante** : bootstrap v1.15.0 → projet A, en ouverture de la reprise projet A.
 
-*RELAY-CAPABILITIES clôt la phase Relay. Étape suivante = projet A (bootstrap d'abord, puis backlog —
-décision terrain comptable `MODULE_EXPEDITIONS_COMPTA_EVOLUTION.md §2`, ou tâche sûre `EXP-AUDIT-SECU-WEB`).*
+*RELAY-CAPABILITIES clôt la phase Relay. Étape suivante = projet A (bootstrap d'abord).*
