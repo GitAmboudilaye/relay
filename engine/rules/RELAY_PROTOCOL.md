@@ -64,7 +64,8 @@ si elle est déjà faite et si ce qu'elle suppose est vrai.
    `relay-check.sh` §10 additionne et avertit, il ne bloque pas (`RELAY_SCOPE_BUDGET` pour changer le repère).
 3. Exposer le plan et attendre l'accord. Si l'humain a délégué (« fais au mieux », « je dors »), avancer dans ce qu'il a permis et
    **s'arrêter devant ce qu'il s'est réservé** : mise en ligne, vraies données, publication, dépense, suppression.
-4. Clôturer dès que les tâches retenues sont finies, sans piocher dans la suite « parce qu'il reste du temps ».
+4. Mettre `NEXT_SESSION.md` à jour **après chaque tâche finie** : une séance peut être coupée à tout moment.
+5. Clôturer dès que les tâches retenues sont finies, sans piocher dans la suite « parce qu'il reste du temps ».
 
 ---
 
@@ -154,7 +155,8 @@ règle métier sensible (paie, congé, facturation, sécurité…).
 □2 SESSIONS_LOG.md : ce qui a été fait, les preuves, ce qui reste
 □3 STATE.md, DECISIONS.md, KNOWN_ISSUES.md : seulement si l'état, une décision ou un défaut a changé
 □4 NEXT_SESSION.md : tâches ouvertes et plan ; l'historique part dans SESSIONS_ARCHIVE.md, déplacé et non effacé
-□5 Une leçon utile à la suite, ou une règle retirée (anti-inflation) ; rien si rien de neuf
+□5 Une leçon utile à la suite, ou une règle retirée (anti-inflation) ; sinon laisser la section « Retour expérience »
+   vide : `relay-check.sh` exige son titre
 □6 relay-check.sh → aucune ligne ❌, et aucune alerte « trop lourde » ou « périmée »
 □7 git commit (+ push si l'user le demande), puis relire `git log -1` : un commit refusé se voit là
 □8 si bump VERSION (canonique uniquement) → entrée CHANGELOG.md ajoutée (Keep a Changelog)

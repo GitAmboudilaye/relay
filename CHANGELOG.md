@@ -37,6 +37,7 @@ Version d'allègement : moins de rituel, des alertes justes.
 - Le nombre de P0/P1 ouverts s'affiche aussi quand le score est sous 80.
 - `relay-update.sh` ne change plus les droits des scripts propres au projet.
 - Le crochet pre-commit ne pose plus une question impossible sans clavier : il refuse et dit pourquoi.
+  **Projets neufs seulement** : un crochet existant n'est jamais réécrit, `relay-update.sh` le signale et montre la ligne à ajouter.
 - Le marqueur de surface « secrets » ignore `CancellationToken` (projets neufs ; un `rules.conf` existant n'est jamais réécrit).
 
 ## [1.26.1] — 2026-07-17

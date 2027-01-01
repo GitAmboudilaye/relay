@@ -373,6 +373,7 @@ if [ -f "$RULES_CONF" ] && ! grep -qE '^\[security_surface\]' "$RULES_CONF" 2>/d
 [security_surface]
 [Aa]uthenticat|[Ll]ogin\b|[Ss]ign[_-]?in\b              | msg=authN (authentification)
 [Aa]uthoriz|[Rr]ole[s]?\b|[Pp]ermission                 | msg=authZ (autorisation / IDOR)
+# Le motif « …Token » laisse passer CancellationToken. Il se tait aussi pour RelationToken ou TranslationToken : acceptable, simple avertissement.
 [Pp]assword|[Ss]ecret|(^|[^n]|[^o]n|[^i]on|[^t]ion|[^a]tion|[^l]ation)[Tt]oken|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]           | msg=secrets / identité
 [Cc]rypt|[Cc]ipher|\b[Jj]wt\b|\b[Hh]ash\b               | msg=crypto
 # Per-stack (décommenter) :
@@ -492,6 +493,17 @@ fi
 if [ "$SEEDED_REGRESSION" -eq 1 ]; then
   echo "[RELAY-UPDATE] 🌱 Migration v1.14.0 : section [regression_warn] ajoutée à $RULES_CONF (Regression Shield auto-alimenté — Auditeur qualité, §12)"
   echo "[RELAY-UPDATE]    (patterns appris scannés en WARNING par §7b → un bug corrigé y dépose son pattern ; enrichi au fil des corrections)."
+fi
+# v1.27.0 : fichiers de l'instance jamais réécrits, mais on dit ce qui y est resté ancien.
+HOOK=$(git rev-parse --git-path hooks/pre-commit 2>/dev/null || true)
+if [ -n "$HOOK" ] && [ -f "$HOOK" ] && grep -qE 'read .*</dev/tty' "$HOOK" && ! grep -qF 'true </dev/tty' "$HOOK"; then
+  echo "[RELAY-UPDATE] ⚠️  ancien crochet : $HOOK pose une question au clavier ; sans clavier (agent, CI), elle échoue sans dire pourquoi."
+  echo "[RELAY-UPDATE]    Il n'est pas réécrit. À ajouter à la main juste avant la ligne « read … </dev/tty » :"
+  echo "[RELAY-UPDATE]      { true </dev/tty; } 2>/dev/null || { echo \"Commit refusé : corriger les lignes ❌ ci-dessus.\"; exit 1; }"
+fi
+if [ -f "$RULES_CONF" ] && grep -qE '^\(api\[_-\]\?key\|secret\|token\|passwd\)' "$RULES_CONF"; then
+  echo "[RELAY-UPDATE] ⚠️  ancien motif : l'alerte « secret en clair » de $RULES_CONF ne voit que les minuscules (apiKey, Password… passent)."
+  echo "[RELAY-UPDATE]    Il n'est pas réécrit. Recopier la ligne correspondante de templates/docs/.relay/rules.conf du canonique."
 fi
 echo "[RELAY-UPDATE] ℹ️  Aucun autre fichier d'instance touché (NEXT_SESSION.md, docs/context/*, KNOWN_ISSUES.md…)."
 echo "[RELAY-UPDATE] ════════════════════════════════════════"

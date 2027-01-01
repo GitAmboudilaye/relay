@@ -12,6 +12,7 @@
 
 - **Ouverture** : `relay-brief.sh`, puis ce fichier. Vérifier dans le code chaque tâche `[assumed]` avant de la retenir.
 - **Plan** : retenir ce qui tiendra avec ses essais et sa clôture (repère : 3 points, S=0,5 M=1 L=2). Exposer, attendre l'accord.
+- **Pendant** : mettre ce fichier à jour après chaque tâche finie ; une séance peut être coupée.
 - **Clôture** : essais, `SESSIONS_LOG.md`, ce fichier, `relay-check.sh` sans ligne ❌, commit, relire `git log -1`.
 - **Taille** : 200 lignes et 40 Ko au plus. L'historique part dans `SESSIONS_ARCHIVE.md`.
 

@@ -106,10 +106,32 @@ attend "absente de la version : bloque en --strict" 1 "ABSENTE de livraison" $D 
 attend "absente de la version : avertit sans --strict" 0 "ABSENTE de livraison" $D livraison
 git stash -q; git checkout -q livraison; git commit -q --no-verify --allow-empty -m autre; git commit -q --no-verify --allow-empty -m "feat: retirer la page"; git checkout -q travail; git stash pop -q
 attend "reportée par cherry-pick : présente" 0 "1 présente(s), 0 absente(s)" $D livraison --strict
+attend "présente par le titre seulement : dit" 0 "Présente par un commit du même titre" $D livraison --strict
+printf 'x\n' > page.txt; git add page.txt; git commit -q --no-verify -m "feat: page deux"; h=$(git rev-parse --short HEAD)
+sed -i "s/^État : codée .*/État : codée \`$h\`/" docs/context/DECISIONS.md
+attend "avant l'annulation : présente" 0 "1 présente(s), 0 absente(s)" $D --strict
+cp docs/context/DECISIONS.md "$T/dec"; git stash -q; git revert --no-edit HEAD >/dev/null; cp "$T/dec" docs/context/DECISIONS.md
+attend "annulée par git revert : bloque en --strict" 1 "ANNULÉE ? à vérifier" $D --strict
+git checkout -q docs/context/DECISIONS.md; git commit -q --no-verify --amend -m "on retire la page deux" -m "This reverts commit $(git rev-parse "$h")."; cp "$T/dec" docs/context/DECISIONS.md
+attend "annulée sous un autre titre : bloque en --strict" 1 "ANNULÉE ? à vérifier" $D --strict
+git checkout -q docs/context/DECISIONS.md; git revert --no-edit HEAD >/dev/null; cp "$T/dec" docs/context/DECISIONS.md
+attend "annulation annulée : présente" 0 "1 présente(s), 0 absente(s)" $D --strict
+git checkout -q docs/context/DECISIONS.md; git checkout -q -b report livraison
+git commit -q --no-verify --allow-empty -m "feat: page deux"; git commit -q --no-verify --allow-empty -m 'Revert "feat: page deux"'; cp "$T/dec" docs/context/DECISIONS.md
+attend "report puis annulation reportée : bloque en --strict" 1 "ANNULÉE ? à vérifier" $D --strict
+git checkout -q docs/context/DECISIONS.md; git commit -q --no-verify --allow-empty -m 'Reapply "feat: page deux"'; cp "$T/dec" docs/context/DECISIONS.md
+attend "report remis ensuite : présente" 0 "1 présente(s), 0 absente(s)" $D --strict
 printf '\n## DEC-002 — Plus tard\nÉtat : décidée\n' >> docs/context/DECISIONS.md; attend "décidée, pas codée : dit, ne bloque pas" 0 "pas codée : DEC-002" $D --strict
 printf '\n## DEC-003 — Vague\nÉtat : codée\n' >> docs/context/DECISIONS.md; attend "codée sans commit : bloque en --strict" 1 "Aucun commit cité" $D --strict
 
 echo "── Mise à jour d'un projet existant"
+projet; sed -i '1s/.*/1.20.0/' docs/.relay-version
+attend "crochet et motifs à jour : silence" 0 "!⚠️  ancien" env RELAY_CANONICAL="$R" ./docs/scripts/relay-update.sh --yes
+printf '#!/usr/bin/env bash\n# perso\nread -r answer </dev/tty\n' > .git/hooks/pre-commit; cp .git/hooks/pre-commit "$T/hook"; sed -i '1s/.*/1.20.0/' docs/.relay-version
+attend "ancien crochet : signalé" 0 "ancien crochet" env RELAY_CANONICAL="$R" ./docs/scripts/relay-update.sh --yes
+cmp -s .git/hooks/pre-commit "$T/hook" && bon "ancien crochet jamais réécrit" || rate "ancien crochet réécrit"
+sed -i '/msg=secret potentiel en clair/d' docs/.relay/rules.conf; printf '(api[_-]?key|secret|token|passwd)x | msg=vieux\n' >> docs/.relay/rules.conf; sed -i '1s/.*/1.20.0/' docs/.relay-version
+attend "ancien motif « secrets » : signalé" 0 "ancien motif" env RELAY_CANONICAL="$R" ./docs/scripts/relay-update.sh --yes
 projet; cp NEXT_SESSION.md "$T/ns"; printf '# à moi\n' >> docs/.relay/rules.conf; echo ':' > docs/scripts/perso.sh; chmod 644 docs/scripts/perso.sh; cp docs/.relay/rules.conf "$T/rc"
 sed -i '1s/.*/1.20.0/' docs/.relay-version; attend "relay-update : passe" 0 "" env RELAY_CANONICAL="$R" ./docs/scripts/relay-update.sh --yes
 if cmp -s NEXT_SESSION.md "$T/ns" && grep -q '# à moi' docs/.relay/rules.conf && [ ! -x docs/scripts/perso.sh ]; then bon "fichiers du projet intacts"; else rate "fichier du projet modifié"; fi
