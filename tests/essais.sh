@@ -110,9 +110,9 @@ printf '\n## DEC-002 — Plus tard\nÉtat : décidée\n' >> docs/context/DECISIO
 printf '\n## DEC-003 — Vague\nÉtat : codée\n' >> docs/context/DECISIONS.md; attend "codée sans commit : bloque en --strict" 1 "Aucun commit cité" $D --strict
 
 echo "── Mise à jour d'un projet existant"
-projet; cp NEXT_SESSION.md "$T/ns"; printf '# à moi\n' >> docs/.relay/rules.conf; cp docs/.relay/rules.conf "$T/rc"
+projet; cp NEXT_SESSION.md "$T/ns"; printf '# à moi\n' >> docs/.relay/rules.conf; echo ':' > docs/scripts/perso.sh; chmod 644 docs/scripts/perso.sh; cp docs/.relay/rules.conf "$T/rc"
 sed -i '1s/.*/1.20.0/' docs/.relay-version; attend "relay-update : passe" 0 "" env RELAY_CANONICAL="$R" ./docs/scripts/relay-update.sh --yes
-if cmp -s NEXT_SESSION.md "$T/ns" && grep -q '# à moi' docs/.relay/rules.conf; then bon "fichiers du projet intacts"; else rate "fichier du projet modifié"; fi
+if cmp -s NEXT_SESSION.md "$T/ns" && grep -q '# à moi' docs/.relay/rules.conf && [ ! -x docs/scripts/perso.sh ]; then bon "fichiers du projet intacts"; else rate "fichier du projet modifié"; fi
 [ "$(head -1 docs/.relay-version)" = "$(cat "$R/VERSION")" ] && bon "version mise à jour" || rate "version non mise à jour"
 
 echo; echo "$((OK+KO)) essais, $KO raté(s)"; [ "$KO" = 0 ]

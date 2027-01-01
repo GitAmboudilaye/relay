@@ -227,7 +227,8 @@ copy_engine_file() {
 for f in "$ENGINE_SCRIPTS"/*.sh; do
   copy_engine_file "$f" "docs/scripts/$(basename "$f")"
 done
-chmod +x docs/scripts/*.sh 2>/dev/null || true
+# Seulement les scripts du moteur : ceux du projet gardent leurs droits.
+for f in "$ENGINE_SCRIPTS"/*.sh; do chmod +x "docs/scripts/$(basename "$f")" 2>/dev/null || true; done
 
 # Adaptateurs harnais (RELAY-3+) — engine/adapters/<harnais>/* → docs/adapters/<harnais>/*
 # Le SCRIPT d'adaptateur est inerte tant que le projet ne le câble pas (settings.json) → propagation

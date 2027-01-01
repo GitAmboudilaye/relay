@@ -35,6 +35,7 @@ Version d'allègement : moins de rituel, des alertes justes.
 - **Alerte « secret en clair »** : ne voyait que `api_key = "…"`. Voit aussi `apiKey`, `ApiKey`, `Password` et l'écriture JSON. Elle avertit,
   comme avant. Un `rules.conf` existant n'est jamais réécrit : recopier les deux lignes du modèle.
 - Le nombre de P0/P1 ouverts s'affiche aussi quand le score est sous 80.
+- `relay-update.sh` ne change plus les droits des scripts propres au projet.
 - Le crochet pre-commit ne pose plus une question impossible sans clavier : il refuse et dit pourquoi.
 - Le marqueur de surface « secrets » ignore `CancellationToken` (projets neufs ; un `rules.conf` existant n'est jamais réécrit).
 
