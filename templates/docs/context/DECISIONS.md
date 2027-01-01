@@ -11,6 +11,8 @@
 ```markdown
 ## DEC-XXX — Titre court (YYYY-MM-DD)
 
+État : décidée
+
 **Choix :** [Ce qui a été retenu]
 **Alternatives rejetées :**
 - [Option A] → rejeté : [raison]
@@ -18,3 +20,6 @@
 
 **Condition de révision :** si [condition concrète] → [action à envisager]
 ```
+
+**État** (facultatif, conseillé si l'on livre des versions) : `décidée`, puis ``codée `<hash>` ``, puis ``en ligne `<hash>` (version)``, ou
+`abandonnée`. Avant une mise en ligne, `./docs/scripts/relay-decisions.sh <branche>` liste ce qui manque dans la version.

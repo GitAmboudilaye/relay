@@ -11,6 +11,33 @@ Chaque bump de `VERSION` doit ajouter une entrée ici (étape de clôture — `R
 
 ## [Non publié]
 
+## [1.27.0] — 2027-01-01
+
+Version d'allègement : moins de rituel, des alertes justes.
+
+### Changed
+- **Taille de `NEXT_SESSION.md` mesurée aussi en Ko.** La limite en lignes se contournait avec des lignes géantes (vu : 200 lignes,
+  107 Ko, score 93). Au-delà de 200 lignes ou 40 Ko : avertissement et plus de « Sain ». **Ce n'est plus une erreur** : un document
+  trop long ne refuse plus un commit de code. Secrets, motifs interdits, ancrage et escalade bloquent comme avant.
+- **Protocole allégé** : §0 « un fait, un seul endroit » ; §1 quatre étiquettes au lieu de six (anciennes acceptées) ; §2 garde le but de la
+  règle des 70 %, réserver la clôture, et en simplifie le calcul ; §6 clôture sans recopie. Modèle de `NEXT_SESSION.md` raccourci.
+- Les avertissements de clôture ne sortent que si du travail a eu lieu dans la journée.
+
+### Added
+- **« Reprise périmée »** : avertissement au-delà de 30 commits sans mise à jour de `NEXT_SESSION.md` (`RELAY_STALE_COMMITS`).
+- **§6c Audit d'alignement**, et son rappel dans `relay-brief.sh` quand il est dû (`RELAY_AUDIT_EVERY`).
+- **`relay-decisions.sh`** : une ligne `État :` par décision, et la liste de celles qui manquent dans une version donnée. Facultatif : sans
+  ligne `État :`, rien ne change.
+- **`tests/essais.sh`** : un cas fautif et un cas bon pour chaque contrôle touché, joué par la CI.
+
+### Fixed
+- Un finding P0/P1 titré `✅ CORRIGÉ`, `✅ FERMÉ` ou `✅ CLOS` n'est plus compté ouvert ; un titre `🟡` le reste toujours.
+- **Alerte « secret en clair »** : ne voyait que `api_key = "…"`. Voit aussi `apiKey`, `ApiKey`, `Password` et l'écriture JSON. Elle avertit,
+  comme avant. Un `rules.conf` existant n'est jamais réécrit : recopier les deux lignes du modèle.
+- Le nombre de P0/P1 ouverts s'affiche aussi quand le score est sous 80.
+- Le crochet pre-commit ne pose plus une question impossible sans clavier : il refuse et dit pourquoi.
+- Le marqueur de surface « secrets » ignore `CancellationToken` (projets neufs ; un `rules.conf` existant n'est jamais réécrit).
+
 ## [1.26.1] — 2026-07-17
 
 ### Fixed

@@ -12,8 +12,21 @@ Permettre à des sessions LLM successives, **sans mémoire partagée**, de trava
 brownfield comme une équipe stable : reprendre l'état réel, ne rien casser, ne pas réinventer, et laisser
 le projet dans un état où la session suivante repart en < 10 min.
 
-Le support unique de passation est **`NEXT_SESSION.md`** (≤ 200 lignes, idéal ≤ 130). Tout le reste
-(`STATE.md`, `SESSIONS_LOG.md`, `KNOWN_ISSUES.md`, ce fichier) est consulté **à la demande**, jamais chargé en entier.
+Le support unique de passation est **`NEXT_SESSION.md`** : au plus 200 lignes **et 40 Ko**, viser 130 lignes et 16 Ko.
+Une limite en lignes seule se contourne avec des lignes géantes. Tout le reste est consulté **à la demande**.
+
+**Un fait, un seul endroit** (les autres fichiers y renvoient) :
+| Fait | Fichier |
+|---|---|
+| Ce qu'il faut faire ensuite, et ce qui bloque | `NEXT_SESSION.md` |
+| L'état actuel du projet | `STATE.md` |
+| Ce qui s'est passé, séance par séance | `SESSIONS_LOG.md` |
+| Une décision, sa raison et son état (décidée, codée, en ligne) | `DECISIONS.md` |
+| Un défaut ouvert ou corrigé | `KNOWN_ISSUES.md` |
+
+> **Ce que RELAY ne fait pas** : compenser ce qu'un modèle récent fait déjà (relire le code, tenir un plan). Pour juger une
+> règle, demander : « que ferait le modèle actuel sans elle ? » Restent utiles : la reprise, les décisions, l'ancrage, les
+> preuves et les gardes automatiques.
 
 ---
 
@@ -21,29 +34,20 @@ Le support unique de passation est **`NEXT_SESSION.md`** (≤ 200 lignes, idéal
 
 Le projet est brownfield non audité : ce qu'une session précédente a écrit peut avoir vieilli.
 
-Niveaux de confiance :
-| Niveau | Signification |
+Une seule règle compte : **ne jamais planifier sur un fait non vérifié.** Avant de retenir une tâche, chercher dans le code
+si elle est déjà faite et si ce qu'elle suppose est vrai.
+
+| Étiquette | Signification |
 |---|---|
-| `[verified-run]` | **comportement runtime observé** OU **test exécuté** cette session (le plus fort) |
-| `[verified-build]` | confirmé par compile / grep / lecture statique cette session — **pas** d'exécution du chemin |
-| `[verified]` | **alias historique de `[verified-run]`** (rétro-compat, zéro churn) — preuve runtime |
-| `[assumed]` | hérité d'une session précédente, non revérifié cette session |
-| `[stale?]` | hérité depuis > 2 sessions sans vérification |
-| `[external]` | état système externe non vérifiable par grep (build, DB, déploiement) |
+| `[verified-run]` (ou `[verified]`) | vu en marche, ou test exécuté |
+| `[verified-build]` | lu ou compilé, **pas** exécuté |
+| `[assumed]` | repris d'une autre séance, à vérifier avant usage |
+| `[external]` | état hors du dépôt (base, serveur, magasin d'applications) : le mesurer, ou dire qu'on ne sait pas |
 
-> **Pourquoi scinder `[verified]` (*verified-by-run*)** : « prouvé par build » ≠ « prouvé par run ».
-> Un fix sécurité (ex. IDOR) lu + compilé n'est **pas** prouvé tant que l'attaque n'a pas été jouée
-> (le comportement attendu — 404, 403… — n'est jamais observé si l'environnement runtime n'est pas
-> câblé). `[verified-build]` rend cette limite **explicite** au lieu de la masquer sous `[verified]`.
-> **Backward-compat** : tout `[verified]` legacy reste valide = `[verified-run]` (pas de migration).
-> Pour un **fix sécurité marqué corrigé**, `[verified-run]` est attendu — sinon `relay-check.sh` le
-> signale « build-only ».
-
-Procédure :
-1. Pour chaque `[assumed]`/`[stale?]`/`[external]` cité dans le plan → exécuter le grep/find/build de vérification.
-2. Promouvoir → `[verified]`, ou marquer `[stale? → absent]` si la chose a disparu.
-3. **Ne jamais planifier de travail sur une base non vérifiée.**
-4. `./docs/scripts/stale-detector.sh` aide à repérer les tâches vieillissantes.
+- « Compilé » n'est pas « prouvé ». Un correctif de sécurité n'est prouvé que si l'attaque a été jouée et refusée ;
+  `relay-check.sh` signale un correctif resté en `[verified-build]`.
+- Dire aussi **ce qui n'a pas été vérifié**.
+- `[stale?]` reste accepté : c'est un `[assumed]` ancien, posé par `stale-detector.sh`.
 
 > **Règle « MRS d'import »** : à l'amorçage depuis un projet jumeau (RELAY copié depuis un autre repo),
 > tout fait hérité du jumeau est `[assumed-cross-project]` et doit être re-vérifié sur CE code avant usage.
@@ -53,20 +57,14 @@ Procédure :
 
 ## 2. Règle des 70 %
 
-Le contexte LLM est fini. On en réserve 30 % pour la clôture documentaire propre.
+**But : une séance finie vaut mieux qu'une longue séance sans clôture.** On garde de quoi tester, écrire la reprise et pousser.
 
-1. Lire `NEXT_SESSION.md` (section courante) — max 10 min.
-2. MRS → ajuster les tâches.
-3. Ancrage métier (§4) pour les tâches à logique métier.
-4. **Estimer** : S = ~30 min (0.5 pt) · M = ~1 h (1 pt) · L = ~2 h+ (2 pts). Additionner les tâches
-   `owner=session status=pending`. **Viser ≤ 2-3 pts** → annoncer un `BUDGET SESSION` explicite.
-   > **Mécanisé** (Scope-Creep Alert, `relay-check.sh §10`, v1.12.0) : `relay-check` somme l'effort des
-   > `TASK[]` **retenables** (`pending`+`owner=session`+`depends=[]`) et émet un WARNING signal-only si le
-   > total dépasse le budget (défaut **3.5 pts**, surcharge `RELAY_SCOPE_BUDGET`). Un backlog **bloqué**
-   > ne déclenche pas (≠ creep). Détail → `CHANGELOG [1.12.0]`.
-5. **Exposer le plan → attendre « go » explicite avant de coder.**
-6. Coder dans l'ordre strict des priorités.
-7. Sauvegarder `NEXT_SESSION.md` après **chaque** tâche terminée.
+1. Lire `NEXT_SESSION.md`, vérifier (§1), ancrer les tâches métier (§4).
+2. Retenir ce qui tiendra **avec ses essais et sa clôture** ; reporter le reste. Repère : S = 0,5 · M = 1 · L = 2, environ 3 points.
+   `relay-check.sh` §10 additionne et avertit, il ne bloque pas (`RELAY_SCOPE_BUDGET` pour changer le repère).
+3. Exposer le plan et attendre l'accord. Si l'humain a délégué (« fais au mieux », « je dors »), avancer dans ce qu'il a permis et
+   **s'arrêter devant ce qu'il s'est réservé** : mise en ligne, vraies données, publication, dépense, suppression.
+4. Clôturer dès que les tâches retenues sont finies, sans piocher dans la suite « parce qu'il reste du temps ».
 
 ---
 
@@ -152,19 +150,39 @@ règle métier sensible (paie, congé, facturation, sécurité…).
 ## 6. Clôture de session — checklist obligatoire
 
 ```
-□1 Build → 0 erreur (commande build du projet)   si code modifié
-□2 relay-brief.sh → Senior Brief à jour
-□3 STATE.md + SESSIONS_LOG.md mis à jour
-□4 §Retour expérience + §Suggestion amélioration rédigés (1 amélioration OU 1 règle retirée — anti-inflation)
-□5 NEXT_SESSION.md §fait / §reste / §plan à jour, et ≤ 200 lignes (archiver dans SESSIONS_ARCHIVE.md si besoin)
-□6 relay-check.sh → Health Score ≥ 80
-□7 git commit (+ push si l'user le demande)
+□1 Build et tests passent ; dire ce qui n'a pas été essayé        si code modifié
+□2 SESSIONS_LOG.md : ce qui a été fait, les preuves, ce qui reste
+□3 STATE.md, DECISIONS.md, KNOWN_ISSUES.md : seulement si l'état, une décision ou un défaut a changé
+□4 NEXT_SESSION.md : tâches ouvertes et plan ; l'historique part dans SESSIONS_ARCHIVE.md, déplacé et non effacé
+□5 Une leçon utile à la suite, ou une règle retirée (anti-inflation) ; rien si rien de neuf
+□6 relay-check.sh → aucune ligne ❌, et aucune alerte « trop lourde » ou « périmée »
+□7 git commit (+ push si l'user le demande), puis relire `git log -1` : un commit refusé se voit là
 □8 si bump VERSION (canonique uniquement) → entrée CHANGELOG.md ajoutée (Keep a Changelog)
 ```
+
+> **Avant une mise en ligne** : `relay-decisions.sh <branche ou étiquette>` dit quelles décisions codées manquent dans la version.
+> Une décision faite sur la branche de développement peut être absente d'une branche de version.
 
 > **□8 ne concerne que le dépôt canonique RELAY** : tout bump de `VERSION` doit s'accompagner d'une
 > entrée `CHANGELOG.md` (source unique du delta affiché par `relay-update.sh --check` aux consommateurs).
 > Les projets consommateurs ne bumpent pas `VERSION` (ils la reçoivent par propagation) → □8 = N/A.
+
+---
+
+## 6c. Audit d'alignement (anti-dérive)
+
+> Surtout pour un projet porté par une seule personne avec une grande vision. Question posée : « l'effort récent sert-il les vrais
+> utilisateurs, ou la vision s'étend-elle plus vite que ce qui la porte ? »
+
+**Quand**, avant de planifier :
+- toutes les 8 séances environ. STATE.md porte `dernier audit d'alignement : #NNN` ; `relay-brief.sh` dit quand il est dû
+  (`RELAY_AUDIT_EVERY` pour changer le rythme ; rien ne s'affiche si le projet ne numérote pas ses séances) ;
+- quand le cap change, ou quand un livrable promis est repoussé 3 séances de suite.
+
+**Comment** :
+1. **Mesurer d'abord** l'usage réel (le projet fournit sa mesure, en lecture seule). Sans mesure, ne conclure ni « utilisé » ni « inutilisé ».
+2. Verdict en une ligne : `aligné` ou `dérive`. En cas de dérive : nommer ce qui prend l'énergie, ce qui attend, et **une** action.
+3. Mettre à jour le numéro dans STATE.md.
 
 ---
 

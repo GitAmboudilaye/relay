@@ -108,6 +108,19 @@ if [ -f "$CHECK_SCRIPT" ]; then
     || echo "$RAW_HEALTH" | head -1)
 fi
 
+# ── Audit d'alignement (protocole §6c, v1.27.0) ──────────────────────────────
+# Dû quand le n° de la dernière session journalisée dépasse de 8 celui du dernier audit noté dans STATE.md.
+# Silencieux si l'un des deux numéros manque : un projet qui ne numérote pas ses sessions n'est pas concerné.
+AUDIT_LINE=""
+AUDIT_EVERY="${RELAY_AUDIT_EVERY:-8}"
+case "$AUDIT_EVERY" in ''|*[!0-9]*) AUDIT_EVERY=8 ;; esac
+LAST_NUM=$(echo "${LAST_HEADER:-}" | grep -oE "#[0-9]+" | head -1 | tr -d '#')
+LAST_AUDIT=$(grep -hoE "dernier audit d.{1,3}alignement[^#]{0,10}#[0-9]+" docs/context/STATE.md 2>/dev/null \
+  | grep -oE "[0-9]+$" | sort -n | tail -1)
+if [ -n "$LAST_NUM" ] && [ -n "$LAST_AUDIT" ] && [ $((LAST_NUM - LAST_AUDIT)) -ge "$AUDIT_EVERY" ]; then
+  AUDIT_LINE="DÛ : dernier à la session #$LAST_AUDIT, on est à #$LAST_NUM → protocole §6c AVANT de planifier"
+fi
+
 TODAY=$(date +%Y-%m-%d)
 PROJECT_NAME=$(basename "$(pwd)")
 
@@ -127,6 +140,7 @@ echo " [7] Cap projet : $NEXT_CAP"
 echo " [8] Terrain  : $TOP_TERRAIN"
 echo " [9] Invariant #1 : $TOP_INVARIANT"
 echo "[10] Health Score : $HEALTH"
+[ -n "$AUDIT_LINE" ] && echo "[11] Audit d'alignement : $AUDIT_LINE"
 echo "══════════════════════════════════════════════════════════════════"
 echo ""
 echo "  Lire ensuite : NEXT_SESSION.md → CLAUDE.md → docs/rules/RELAY_PROTOCOL.md"

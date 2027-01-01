@@ -334,7 +334,7 @@ AKIA[0-9A-Z]{16}                        | msg=clé d'accès AWS en clair — ré
 
 [security_warn]
 \b(MD5|md5|Md5|SHA1|sha1|Sha1)\b                         | msg=hash faible — SHA-256+/bcrypt/argon2 pour un secret | exclude=(checksum|etag|cache.?key|content.?hash)
-(api[_-]?key|secret|token|passwd)\s*[:=]\s*["'][^"']{8,}["']   | msg=secret potentiel en clair — variable d'env ? | exclude=(getenv|process\.env|Environment\.|example|placeholder|xxxx|changeme|your[_-])
+([Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Pp]assw(or)?d|PASSW(OR)?D)["']?\s*[:=]\s*["'][^"']{8,}["']   | msg=secret potentiel en clair — variable d'env ? | exclude=(getenv|process\.env|Environment\.|example|placeholder|xxxx|changeme|your[_-])
 [?&](id|user_?id|account_?id)=                           | msg=identifiant en query string — vérifier l'autorisation (risque IDOR)
 SECCONF
   SEEDED_SEC=1
@@ -372,7 +372,7 @@ if [ -f "$RULES_CONF" ] && ! grep -qE '^\[security_surface\]' "$RULES_CONF" 2>/d
 [security_surface]
 [Aa]uthenticat|[Ll]ogin\b|[Ss]ign[_-]?in\b              | msg=authN (authentification)
 [Aa]uthoriz|[Rr]ole[s]?\b|[Pp]ermission                 | msg=authZ (autorisation / IDOR)
-[Pp]assword|[Ss]ecret|[Tt]oken|[Aa]pi[_-]?key           | msg=secrets / identité
+[Pp]assword|[Ss]ecret|(^|[^n]|[^o]n|[^i]on|[^t]ion|[^a]tion|[^l]ation)[Tt]oken|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]           | msg=secrets / identité
 [Cc]rypt|[Cc]ipher|\b[Jj]wt\b|\b[Hh]ash\b               | msg=crypto
 # Per-stack (décommenter) :
 # \b(SELECT|INSERT|UPDATE|DELETE)\b                      | msg=accès données (injection / IDOR)
