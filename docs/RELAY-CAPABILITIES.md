@@ -5,11 +5,11 @@
 > exact comme **historique**. Depuis, deux choses ont changé le verdict ci-dessous :
 >
 > **1. Les rôles sont passés de « prouvés en sandbox » à « vivants en projet réel ».** Le bootstrap §3
-> (alors reporté, consommateurs à v1.4.0) **a eu lieu** : AgriConnect et DeepManagment tournent en
+> (alors reporté, consommateurs à v1.4.0) **a eu lieu** : projet A et projet B tournent en
 > **v1.23.0**. La colonne « éprouvé en conditions réelles » du §2 — partout `❌ PAS encore` à l'époque de
 > l'instantané (consommateurs à v1.4.0) — est **fausse aujourd'hui** et corrigée ci-dessous. Deux faits :
 >
-> > **(a) Les 5 rôles PASSIFS s'exécutent sur de vrais commits.** Le `.git/hooks/pre-commit` d'AgriConnect
+> > **(a) Les 5 rôles PASSIFS s'exécutent sur de vrais commits.** Le `.git/hooks/pre-commit` du projet A
 > > lance **`relay-check.sh --strict`** (qui porte `§9` SEC-1, `§10` SCOPE-1, `§11` DECISION-TRIGGER,
 > > `§12` QUAL-1) sur tout commit touchant du `.cs/.dart`. Depuis la propagation, cela représente
 > > **46 commits `.cs`** (sur 102) — épic comptable, PROD-UPGRADE, DS-PAGES… : le gate des 5 rôles a donc
@@ -18,7 +18,7 @@
 > > réelle à répétition » (cela, mince, et surtout côté actif ci-dessous).
 > >
 > > **(b) La couche ACTIVE a firé sur du réel** : le hook Claude Code a **deny en live** sur de vrais Edit,
-> > le gate no-agent tourne sur le pre-commit AgriConnect, le hook Cline est câblé sur DeepManagment — et
+> > le gate no-agent tourne sur le pre-commit projet A, le hook Cline est câblé sur projet B — et
 > > c'est le ledger live de l'actif qui a **trouvé 2 faux positifs** corrigés au noyau (v1.19.1, v1.22.1).
 >
 > **Ce qui reste légitimement `❌` n'est PAS l'exécution terrain, mais la généralisation** : un dev **tiers**
@@ -31,9 +31,9 @@
 >
 > | Adaptateur | Canal | Sémantique d'enforcement | Câblé sur |
 > |---|---|---|---|
-> | **Claude Code** (v1.18.0) | hook `PreToolUse` | ERROR→`deny`, WARN/INFO→`additionalContext`, rien→silence | AgriConnect ✅ (firing live) |
-> | **Cline** (v1.20.0) | hook `PreToolUse` (v3.36+) | ERROR→`{"cancel":true}`, sinon `{"cancel":false}` (ALLOW explicite) | DeepManagment ✅ |
-> | **No-agent** (v1.21.0) | git pre-commit / CI | code de sortie : ERROR→exit 1 ; fail-**OPEN** outillage / fail-**CLOSED** finding | AgriConnect ✅ (`--diff-only`) |
+> | **Claude Code** (v1.18.0) | hook `PreToolUse` | ERROR→`deny`, WARN/INFO→`additionalContext`, rien→silence | projet A ✅ (firing live) |
+> | **Cline** (v1.20.0) | hook `PreToolUse` (v3.36+) | ERROR→`{"cancel":true}`, sinon `{"cancel":false}` (ALLOW explicite) | projet B ✅ |
+> | **No-agent** (v1.21.0) | git pre-commit / CI | code de sortie : ERROR→exit 1 ; fail-**OPEN** outillage / fail-**CLOSED** finding | projet A ✅ (`--diff-only`) |
 >
 > **+ métrique token-saved** (`relay-tokens.sh` + ledger d'instance, v1.19.0) — concrétise l'angle produit
 > `VISION §4` : token-in (~40/firing) vs token-saved (~2000/deny, contrefactuel modélisé). **+ 2 correctifs
@@ -64,7 +64,7 @@
 ## 0. Le cadre honnête
 
 > ⚠️ **Instantané v1.15.0 (2026-06-20) — le « Aucun rôle exécuté sur un vrai diff » ci-dessous est PÉRIMÉ.**
-> Le bootstrap a eu lieu depuis ; les 5 rôles tournent sur **46 commits `.cs`** AgriConnect réels (voir
+> Le bootstrap a eu lieu depuis ; les 5 rôles tournent sur **46 commits `.cs`** projet A réels (voir
 > bandeau de tête + §2). Conservé comme historique de la phase passive.
 
 RELAY a livré, en deux jours de sessions (v1.8.0 → v1.15.0), les **4 items de la Priorité 5**
@@ -74,7 +74,7 @@ reçu durable `[verified-run:<hash>]`.
 
 **Mais « prouvé mécaniquement » ≠ « éprouvé sur un projet réel ».** Tous les smoke-tests s'exécutent en
 **sandbox** (repo jetable, diff fabriqué pour déclencher le gate). **Aucun** de ces rôles ne s'est encore
-exécuté sur un **vrai diff d'un vrai projet** : les deux consommateurs (`AgriConnect`, `Tempow/RH`) sont
+exécuté sur un **vrai diff d'un vrai projet** : les deux consommateurs (`projet A`, `projet B`) sont
 restés à **v1.4.0** (cf. §3). C'est la limite centrale que ce document refuse de masquer.
 
 ---
@@ -108,12 +108,12 @@ restés à **v1.4.0** (cf. §3). C'est la limite centrale que ce document refuse
 C'est la réponse directe à « **mettre à l'épreuve les rôles** ». Pour chaque rôle, deux niveaux distincts :
 
 > **⚠️ Table mise à jour 2026-06-25** : la colonne de droite reflétait l'instantané v1.4.0 (rien propagé,
-> tout `❌`). Depuis la propagation, le pre-commit AgriConnect lance `relay-check --strict` (les 5 rôles)
+> tout `❌`). Depuis la propagation, le pre-commit projet A lance `relay-check --strict` (les 5 rôles)
 > sur **46 commits `.cs`** réels → l'exécution terrain est **acquise** ; ce qui reste `❌` = le **tiers / 2ᵉ stack**.
 
 | Rôle | Prouvé mécaniquement (smoke / sandbox / `[verified-run]`) | Exécuté en conditions réelles (vrai diff d'un vrai projet) | Généralisé (dev tiers / 2ᵉ stack) |
 |---|---|---|---|
-| Cybersécurité (SEC-1→4) | ✅ FAIT (5 reçus + 13/0 + 9/0) | ✅ **OUI** — SEC-1 gate sur 46 commits `.cs` AgriConnect (surtout silencieux, code propre) | ❌ pas encore |
+| Cybersécurité (SEC-1→4) | ✅ FAIT (5 reçus + 13/0 + 9/0) | ✅ **OUI** — SEC-1 gate sur 46 commits `.cs` projet A (surtout silencieux, code propre) | ❌ pas encore |
 | Chef de projet (SCOPE-1 + FORECAST) | ✅ FAIT (10/10 + 21/21) | ✅ **OUI** — SCOPE-1 lit le vrai backlog `TASK[]` à chaque `relay-check` | ❌ pas encore |
 | Scrum Master / Release Eng. | ✅ FAIT (3 reçus T6) | ✅ **OUI** — gate `relay-check` au commit sur consommateurs à jour + moteur s'auto-release | ❌ pas encore (tiers) |
 | Auditeur qualité (QUAL-1) | ✅ FAIT (12/0) | ✅ **OUI** — `§12` exécuté au commit (silencieux : peu de régressions réelles) | ❌ pas encore |
@@ -123,7 +123,7 @@ C'est la réponse directe à « **mettre à l'épreuve les rôles** ». Pour cha
 > désormais distincts :
 > 1. **Mécanique** (le code fait ce qu'il dit en sandbox) : ✅ fort — smoke déterministes, reçus durables, CI verte.
 > 2. **Exécution terrain** (le gate tourne sur de vrais commits) : ✅ **acquise** — le bootstrap (§3) a eu
->    lieu, `relay-check --strict` tourne sur 46 commits `.cs` AgriConnect + la couche active a firé en live.
+>    lieu, `relay-check --strict` tourne sur 46 commits `.cs` projet A + la couche active a firé en live.
 >    *Nuance* : surtout silencieux (code propre) → exécuté ≠ « a attrapé du réel à répétition ».
 > 3. **Généralisation** (un dev **tiers** / un **2ᵉ stack** qui tiennent N sessions sans coaching) : ❌ **toujours
 >    pas** — c'est *ça* le plafond. L'examen cross-LLM DeepSeek (portabilité du protocole prouvée, §banner)
@@ -134,14 +134,14 @@ C'est la réponse directe à « **mettre à l'épreuve les rôles** ». Pour cha
 
 ---
 
-## 3. Constat de propagation — moteur complet mais **pas vivant** (pont vers AgriConnect)
+## 3. Constat de propagation — moteur complet mais **pas vivant** (pont vers projet A)
 
 **Vérifié 2026-06-20** sur les fichiers `.relay-version` des consommateurs :
 
 | Consommateur | Repo | Version installée | Canonique | Écart |
 |---|---|---|---|---|
-| AgriConnect | `AgriConnectBackend/docs/.relay-version` (PROJECT=AgriConnect) | **1.4.0** (2026-06-18) | 1.15.0 | **11 versions** |
-| Tempow / RH | `DeepManagment/docs/.relay-version` (PROJECT=Tempow) | **1.4.0** (2026-06-18) | 1.15.0 | **11 versions** |
+| projet A | `projet-a/docs/.relay-version` (PROJECT=A) | **1.4.0** (2026-06-18) | 1.15.0 | **11 versions** |
+| projet B | `projet-b/docs/.relay-version` (PROJECT=B) | **1.4.0** (2026-06-18) | 1.15.0 | **11 versions** |
 
 **Conséquences factuelles :**
 - `relay-forecast.sh` **absent** des deux (script ajouté en 1.15.0).
@@ -152,13 +152,13 @@ C'est la réponse directe à « **mettre à l'épreuve les rôles** ». Pour cha
 
 **Action requise = bootstrap manuel unique** (la MAJ ne s'auto-propose pas) :
 ```bash
-RELAY_CANONICAL=/home/ambou/projects/relay \
-  bash /home/ambou/projects/relay/engine/bin/relay-update.sh   # ajuster au chemin réel du bin
+RELAY_CANONICAL=/chemin/vers/relay \
+  bash /chemin/vers/relay/engine/bin/relay-update.sh   # ajuster au chemin réel du bin
 ```
-> **Décision user (2026-06-20)** : bootstrap **reporté au retour AgriConnect** (fork 3.1=a), **AgriConnect
-> seul** (Tempow reste en pause). Le bootstrap sera la **1ʳᵉ action de reprise AgriConnect** : c'est
+> **Décision user (2026-06-20)** : bootstrap **reporté au retour projet A** (fork 3.1=a), **projet A
+> seul** (projet B reste en pause). Le bootstrap sera la **1ʳᵉ action de reprise projet A** : c'est
 > exactement là que les rôles passeront de « prouvé mécaniquement » à « éprouvé terrain » (§2). **Ce
-> document est donc le pont** entre la phase Relay (close ici) et la reprise AgriConnect.
+> document est donc le pont** entre la phase Relay (close ici) et la reprise projet A.
 
 ---
 
@@ -186,7 +186,7 @@ implémentés** :
 - **Axe 1 CI avancé** — semgrep / audit de dépendances (au-delà de gitleaks ; `§12-Axe1`).
 - **Axe 2** — split ADR, graphe de décisions structuré.
 - **Validation cross-LLM comportementale** — le caveat d'agnosticité (stack prouvée sandbox, cross-LLM
-  non) reste ouvert ; le 2ᵉ pilote Tempow/RH est en pause.
+  non) reste ouvert ; le 2ᵉ pilote projet B est en pause.
 - **Multi-agents** (`§412 Priorité 7`).
 
 > **Le vrai prochain pas n'est pas une nouvelle fonction** : c'est le **bootstrap §3** qui transforme la
@@ -199,7 +199,7 @@ implémentés** :
 - **Moteur** : 5 rôles livrés et **prouvés mécaniquement** à v1.15.0. Priorité 5 VISION **complète**.
 - **Preuve** : forte en sandbox, **nulle en terrain** — généralisation toujours à **4/10** (`§344`).
 - **Distribution** : moteur complet **mais pas vivant** chez les consommateurs (v1.4.0).
-- **Action déterminante** : bootstrap v1.15.0 → AgriConnect, en ouverture de la reprise AgriConnect.
+- **Action déterminante** : bootstrap v1.15.0 → projet A, en ouverture de la reprise projet A.
 
-*RELAY-CAPABILITIES clôt la phase Relay. Étape suivante = AgriConnect (bootstrap d'abord, puis backlog —
+*RELAY-CAPABILITIES clôt la phase Relay. Étape suivante = projet A (bootstrap d'abord, puis backlog —
 décision terrain comptable `MODULE_EXPEDITIONS_COMPTA_EVOLUTION.md §2`, ou tâche sûre `EXP-AUDIT-SECU-WEB`).*

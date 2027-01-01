@@ -107,7 +107,7 @@ Version d'allègement : moins de rituel, des alertes justes.
     ~4 s (vs gel) ; non-régression deny réel / contenu propre / JSON cassé / outil non-écriture (~100 ms).
   - **Wrapper recommandé (défense en profondeur)** : envelopper l'adaptateur d'un second timeout (interne+2 s)
     avec repli `{"cancel": false}` sur dépassement/échec/sortie vide — couvre tout blocage hors adaptateur
-    (git, python, FS). Appliqué au consommateur câblé (DeepManagment).
+    (git, python, FS). Appliqué au consommateur câblé (projet B).
 
 ## [1.25.0] — 2026-06-25
 
@@ -375,7 +375,7 @@ Version d'allègement : moins de rituel, des alertes justes.
     si ≥1 hit ERROR (pour un gate, jamais imposé par le noyau).
   - **0 dépendance harnais.** shellcheck CLEAN. Smoke jetable 25/26 (sandbox isolée `git -C` + sous-shell ;
     le hit restant = faute d'accent du test, pas du script — assertion JSON `total=5` passée). Preuve
-    réelle : Controller AgriConnect → `security_surface authZ` (ancrage sécu AVANT édition).
+    réelle : Controller projet A → `security_surface authZ` (ancrage sécu AVANT édition).
 - **CI** : assert `relay-context.sh` propagé + informatif pur (exit 0, `--json`), miroir de RELAY-1.
 
 ## [1.16.0] — 2026-06-23
@@ -394,7 +394,7 @@ Version d'allègement : moins de rituel, des alertes justes.
   - **`--replace=<new>`** : *preview d'impact de renommage* — heuristique séparant les occurrences
     **EMBARQUÉES** dans un identifiant/chemin (namespace, fichier, URL → risquées en remplacement
     aveugle) des **STANDALONE** (prose → probablement sûres). Pré-calcule l'intelligence qu'un
-    `sed/perl` global confond (cas réels : `AgriConnect.Web`/`.apk` vs prose, cascade DS).
+    `sed/perl` global confond (cas réels : `ProjetA.Web`/`.apk` vs prose, cascade DS).
   - **Informatif pur** (exit 0), token-négatif (un résumé en amont vs N greps + lecture de dumps).
   - Propagé par le glob `engine/scripts/*.sh` ; assert CI ajouté ; smoke jetable **10/10 PASS**
     (total/files, surfaces, top, `--replace` embedded/standalone, `--json`, 0-occurrence, `--fixed`
@@ -659,7 +659,7 @@ Version d'allègement : moins de rituel, des alertes justes.
 
 ### Changed
 - **Externalisation des règles du Regression Shield** : les motifs interdits, jusque-là codés
-  en dur et spécifiques à AgriConnect, quittent le moteur. Chaque projet déclare désormais ses
+  en dur et spécifiques à projet A, quittent le moteur. Chaque projet déclare désormais ses
   propres motifs dans `docs/.relay/rules.conf` (instance, committé).
 
 ### Added

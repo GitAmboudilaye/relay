@@ -170,4 +170,4 @@ Après RELAY-ROBUSTE :
 - Ne refactorise pas RELAY de zéro
 - Ne migre pas les SESSIONS_ARCHIVE (historique → laissé tel quel)
 - Ne crée pas de CI/CD check (hors scope WSL)
-- Ne touche pas au code métier AgriConnect
+- Ne touche pas au code métier projet A
