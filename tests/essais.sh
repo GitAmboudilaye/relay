@@ -83,9 +83,9 @@ for w in "var sessionToken = 1" "string AuthenticationToken" "token = x" "f(Canc
 
 echo "── Crochet pre-commit, sans clavier"
 projet; printf 'let a = 1;\n' > a.js; git add a.js
-attend "code propre : commit accepté" 0 "" setsid git commit -q -m propre
+attend "code propre : commit accepté" 0 "" setsid -w git commit -q -m propre
 printf '\nTASK[Y] status=pending effort=S depends=[] owner=session [verified-run:abc1234]\n' >> NEXT_SESSION.md; printf 'let a = 2;\n' > a.js; git add a.js
-attend "reprise invalide : refusé, avec la raison" 1 "Commit refusé" setsid git commit -q -m mauvais
+attend "reprise invalide : refusé, avec la raison" 1 "Commit refusé" setsid -w git commit -q -m mauvais
 [ "$(git log -1 --format=%s)" = propre ] && bon "le commit refusé n'existe pas" || rate "le commit refusé existe"
 
 echo "── Audit d'alignement dans le résumé"
